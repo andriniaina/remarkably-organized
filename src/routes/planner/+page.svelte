@@ -15,6 +15,7 @@
 	import { browser } from '$app/environment';
 	import { fonts, getGoogleFontURL } from '../fonts/fonts';
 	import Toast from '$lib/components/Toast.svelte';
+	import { toast } from '$lib/components/toast.state.svelte';
 	let { data } = $props();
 	const { settings } = data;
 
@@ -98,6 +99,19 @@
 			(browser || page.url.searchParams.get('load') === '1'),
 	);
 
+	let googleAuthChecked = $state(false);
+	$effect(() => {
+		if (googleAuthChecked) return;
+		googleAuthChecked = true;
+		settings.checkGoogleAuth();
+		const result = page.url.searchParams.get('calendarAuth');
+		if (result === 'ok') toast.success('Google Calendar connected');
+		else if (result === 'error')
+			toast.error(
+				`Google Calendar connection failed: ${page.url.searchParams.get('reason') || 'unknown error'}`,
+			);
+	});
+
 	let settingsUrlInitialized = false;
 	$effect(() => {
 		const url = new URL(document.location.href);
@@ -129,7 +143,8 @@
 			func();
 		};
 		clearTimeout(debounces.get(key));
-		debounces.set(key, setTimeout(later, wait));
+		// `window.setTimeout` returns a number, unlike Node's `setTimeout` from @types/node.
+		debounces.set(key, window.setTimeout(later, wait));
 	}
 
 	function onStartDateChange(e: Event) {
@@ -761,7 +776,7 @@
 				</div>
 
 				<h3>Calendar Events</h3>
-				{#each settings.calendars as calendar, i (calendar.url)}
+				{#each settings.calendars as calendar, i (calendar.url || calendar.google ? `${i}-${calendar.google}` : i)}
 					<h4 style="margin-top: 1rem;">
 						{calendar.name || 'Custom Calendar'} ({calendar.events.length} Events)
 						{#if calendar.lastUpdated}
@@ -771,14 +786,25 @@
 							</p>
 						{/if}
 					</h4>
-					<fieldset>
-						<label for="calendar-{i}-url">Calendar URL (ICS file)</label>
-						<input
-							type="text"
-							placeholder="Calendar URL (ICS file)"
-							id="calendar-{i}-url"
-							bind:value={calendar.url} />
-					</fieldset>
+					{#if calendar.google}
+						<p style="font-size: .85rem; opacity: .85; margin: .5rem 0;">
+							{settings.googleAuthorized
+								? 'Google account connected'
+								: 'Google account not connected'}
+						</p>
+						{#if !settings.googleAuthorized}
+							<a class="button" href="/api/auth/google">Connect Google Calendar</a>
+						{/if}
+					{:else}
+						<fieldset>
+							<label for="calendar-{i}-url">Calendar URL (ICS file)</label>
+							<input
+								type="text"
+								placeholder="Calendar URL (ICS file)"
+								id="calendar-{i}-url"
+								bind:value={calendar.url} />
+						</fieldset>
+					{/if}
 					<div style="display: flex;">
 						<button
 							type="button"

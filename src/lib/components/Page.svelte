@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Collection, PlannerSettings, Timeframe } from '$lib';
+	import type { Collection, Day, PlannerSettings, Timeframe } from '$lib';
 	import Grid from './Grid.svelte';
 	import CalendarMonth from './CalendarMonth.svelte';
 	import CalendarQuarter from './CalendarQuarter.svelte';
@@ -51,7 +51,7 @@
 	{:else if display === 'tasklist-progress'}
 		<TaskProgress />
 	{:else if display === 'daily-tasklist'}
-		<DailyTaskList {settings} />
+		<DailyTaskList {settings} timeframe={timeframe as Day} />
 	{:else if display === 'calendar-year'}
 		<CalendarYear
 			months={settings.months.filter((m) => m.year === timeframe.year)}
@@ -98,7 +98,7 @@
 			startWeekOnSunday={settings.date.startWeekOnSunday}
 			display="rows" />
 	{:else if display === 'notes-day'}
-		<NotesDay {settings} />
+		<NotesDay {settings} timeframe={timeframe as Day} />
 	{:else if display === 'habit-year-by-week'}
 		<HabitsYear
 			{timeframe}

@@ -1,12 +1,22 @@
 <script lang="ts">
-	import type { PlannerSettings } from '$lib';
+	import type { Day, PlannerSettings } from '$lib';
 	import Grid from './Grid.svelte';
+	import DayEvents from './DayEvents.svelte';
 
-	let { settings = {} as PlannerSettings, todoLines = 4 } = $props();
+	let {
+		settings = {} as PlannerSettings,
+		timeframe = {} as Day,
+		todoLines = 4,
+	} = $props();
 
-	const startHour = $derived(Math.min(Math.max(Math.round(settings.dayPage?.startHour ?? 5), 0), 23));
+	const startHour = $derived(
+		Math.min(Math.max(Math.round(settings.dayPage?.startHour ?? 5), 0), 23),
+	);
 	const hoursToShow = $derived(
-		Math.min(Math.max(Math.round(settings.dayPage?.hoursToShow ?? 17), 1), 24 - startHour),
+		Math.min(
+			Math.max(Math.round(settings.dayPage?.hoursToShow ?? 17), 1),
+			24 - startHour,
+		),
 	);
 </script>
 
@@ -28,6 +38,9 @@
 	<div class="grid">
 		<Grid display="dotted" />
 	</div>
+	<div class="events" style:top="calc(1.5rem + var(--tasks-height))">
+		<DayEvents {timeframe} events={settings.events ?? []} {startHour} {hoursToShow} />
+	</div>
 </div>
 
 <style lang="scss">
@@ -35,6 +48,8 @@
 		position: relative;
 		height: calc(100% - 1rem);
 		--tasks-height: calc(var(--tasks-lines, 4) * 2rem);
+		/* Width reserved on the right for the hour labels */
+		--hours-gutter: 2.5rem;
 		font-size: 1.1em;
 		border-top: solid 1px var(--outline);
 		text-align: center;
@@ -60,11 +75,21 @@
 		right: 0;
 		bottom: 0;
 	}
+	.events {
+		position: absolute;
+		left: 0;
+		/* Stop before the hour label gutter so blocks never overlap the timeline. */
+		right: var(--hours-gutter);
+		bottom: 0;
+		z-index: 1;
+	}
 	.hours {
 		position: absolute;
 		top: calc(0.5rem + var(--tasks-height));
 		right: 0;
 		bottom: 0;
+		width: var(--hours-gutter);
+		z-index: 3;
 		display: flex;
 		flex-direction: column;
 		color: var(--text-low);

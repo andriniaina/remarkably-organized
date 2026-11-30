@@ -1,4 +1,7 @@
 export interface CalendarEvent {
+	/** A stable identifier for the event (e.g. the provider's event id) */
+	id?: string;
+
 	/** The epoch timestamp (in seconds) when the event starts */
 	start: number;
 

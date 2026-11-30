@@ -14,6 +14,22 @@ type DeepPartial<T> = T extends { [key: string]: any }
 	? { [P in keyof T]?: DeepPartial<T[P]> }
 	: T;
 
+/** A calendar source whose events are imported into the planner */
+export interface PlannerCalendar {
+	/** The URL of an ICS file to import from. Empty for OAuth-backed calendars */
+	url: string;
+	/** True when the events come from the Google Calendar API instead of an ICS url */
+	google?: boolean;
+	/** The imported events */
+	events: CalendarEvent[];
+	/** True while the calendar is being imported */
+	updating: boolean;
+	/** Epoch milliseconds of the last successful import */
+	lastUpdated: number;
+	/** The user-displayable name of the calendar */
+	name: string;
+}
+
 export interface Timeframe {
 	/** A unique identifier for this timeframe used for linking to its page */
 	id: string;
@@ -268,7 +284,23 @@ export class PlannerSettings {
 			lastUpdated: 0,
 			name: 'Public Holidays',
 		},
-	]);
+		{
+			google: true,
+			url: '',
+			events: [] as CalendarEvent[],
+			updating: false,
+			lastUpdated: 0,
+			name: 'Google Calendar',
+		},
+	] as PlannerCalendar[]);
+
+	/** Whether the user has completed Google OAuth consent on this server */
+	googleAuthorized = $state(false);
+
+	/** True when at least one calendar is backed by the Google Calendar API */
+	readonly hasGoogleCalendar = $derived(
+		this.calendars.some((calendar) => calendar.google),
+	);
 
 	/** The computed list of years within the start/end timeframe in this.date */
 	readonly years = $derived(
@@ -456,12 +488,21 @@ export class PlannerSettings {
 		this.deserialize(initialState);
 	}
 
+	/** Checks with the server whether a Google calendar consent token exists */
+	async checkGoogleAuth() {
+		const response = await fetch('/api/auth/status').catch(() => undefined);
+		if (!response?.ok) return;
+		const { authorized, error } = await response.json();
+		this.googleAuthorized = !!authorized;
+		if (error) console.warn(`Google calendar: ${error}`);
+	}
+
 	/** Starts importing the events for the calendar at the given index */
 	async importEvents(calendarIndex: number) {
 		if (!this.calendars[calendarIndex]) return;
 		const calendar = this.calendars[calendarIndex];
 		if (calendar.updating) return;
-		if (!calendar.url) {
+		if (!calendar.url && !calendar.google) {
 			toast.error(`Calendar URL not provided`);
 			return;
 		}
@@ -469,23 +510,32 @@ export class PlannerSettings {
 		const searchParams = new URLSearchParams({
 			start: `${this.date.start.getTime()}`,
 			end: `${this.date.end.getTime()}`,
-			url: calendar.url,
 		});
-		const response = await fetch(`/api/calendar?${searchParams.toString()}`);
-		if (!response.ok) {
-			toast.error(`Couldn't fetch calendar events. Unkonwn error.`);
+		if (!calendar.google) searchParams.set('url', calendar.url);
+		const endpoint = calendar.google ? '/api/calendar/google' : '/api/calendar';
+		const response = await fetch(`${endpoint}?${searchParams.toString()}`).catch(
+			() => undefined,
+		);
+		if (!response) {
+			toast.error(`Couldn't reach the calendar import endpoint`);
 			calendar.updating = false;
 			return;
 		}
-		const { events } = await response.json();
+		const payload = await response.json().catch(() => ({}));
+		if (!response.ok) {
+			toast.error(payload?.error || `Couldn't fetch calendar events. Unknown error.`);
+			calendar.updating = false;
+			return;
+		}
+		const { events } = payload;
 		if (!events?.length) {
 			toast(`Fetched calendar, but couldn't find any events`);
 		} else {
 			toast(`Successfully imported ${events.length} events!`);
 			calendar.events = events;
+			calendar.lastUpdated = Date.now();
 		}
 		calendar.updating = false;
-		calendar.lastUpdated = Date.now();
 	}
 
 	/** Serializes the data into a valid JSON format */
@@ -569,6 +619,7 @@ export class PlannerSettings {
 				return {
 					events: calendar.events,
 					url: calendar.url,
+					google: calendar.google,
 					lastUpdated: calendar.lastUpdated,
 					name: calendar.name,
 				};
@@ -702,7 +753,9 @@ export class PlannerSettings {
 			this.calendars = state.calendars.filter(Boolean).map((calendar) => ({
 				name: calendar?.name || ``,
 				url: calendar?.url || '',
+				google: !!calendar?.google,
 				events: (calendar?.events || []).filter(Boolean).map((event) => ({
+					id: event?.id,
 					name: event?.name || 'Event',
 					start: event?.start || 0,
 					duration: event?.duration,

@@ -13,3 +13,6 @@ vite.config.ts.timestamp-*
 /**/.turbo
 /**/dist
 .turbo
+
+# Google calendar consent token written by /api/auth/callback
+.google-calendar-token.json

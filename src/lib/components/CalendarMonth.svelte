@@ -10,6 +10,25 @@
 		useWeekSinceYear = false,
 		showNotes = true,
 	} = $props();
+
+	/** The events that start on the UTC day beginning at the given epoch milliseconds */
+	function eventsOnDay(dayStart: number) {
+		const dayEnd = dayStart + 86400000;
+		return events
+			.filter((event) => {
+				const start = event.start * 1000;
+				return start >= dayStart && start < dayEnd;
+			})
+			.sort((a, b) => a.start - b.start);
+	}
+
+	/** Formats an event's start time as e.g. "9:30" in local time. */
+	function formatTime(event: CalendarEvent) {
+		return new Date(event.start * 1000).toLocaleTimeString('default', {
+			hour: 'numeric',
+			minute: '2-digit',
+		});
+	}
 </script>
 
 {#if timeframe?.month}
@@ -60,9 +79,15 @@
 					{day + 1}
 				</div>
 				<div class="events">
-					{#each events.filter((event) => !event.duration && event.start * 1000 === timeframe.start.getTime() + day * 86400000) as event}
-						<div class="event">
+					{#each eventsOnDay(timeframe.start.getTime() + day * 86400000).filter((event) => !event.duration) as event (event.id || `${event.start}-${event.name}`)}
+						<div class="event all-day">
 							{event.name}
+						</div>
+					{/each}
+					{#each eventsOnDay(timeframe.start.getTime() + day * 86400000).filter((event) => event.duration) as event (event.id || `${event.start}-${event.name}`)}
+						<div class="event timed">
+							<time>{formatTime(event)}</time>
+							<span>{event.name}</span>
 						</div>
 					{/each}
 				</div>
@@ -157,6 +182,31 @@
 				text-align: center;
 				padding: 0 0.25rem;
 				text-wrap: balance;
+			}
+			.event.timed {
+				display: flex;
+				gap: 0.3em;
+				align-items: baseline;
+				justify-content: start;
+				text-align: left;
+				font-size: 0.45em;
+				line-height: 1.35;
+				padding: 0.15em 0.3em;
+				border-radius: 2px;
+				background-color: #d4e4fb;
+				border-left: 2px solid #1a73e8;
+				color: #1a3a6b;
+				time {
+					font-variant-numeric: tabular-nums;
+					font-weight: var(--font-weight-medium, 500);
+					white-space: nowrap;
+					opacity: 0.9;
+				}
+				span {
+					overflow: hidden;
+					text-overflow: ellipsis;
+					white-space: nowrap;
+				}
 			}
 		}
 		&:not(.with-weeks) {
