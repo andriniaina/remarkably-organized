@@ -221,7 +221,7 @@ export class PlannerSettings {
 	/** Settings for changing how the daily pages should work */
 	readonly dayPage = new (class DayPageSettings {
 		disable = $state(false);
-		template = $state('notes-day' as PageTemplate);
+		template = $state('daily-tasklist' as PageTemplate);
 		notePagesTemplate = $state('dotted' as PageTemplate);
 		notePagesAmount = $state(0);
 		/** The hour (0-23) the day page's time column starts at */

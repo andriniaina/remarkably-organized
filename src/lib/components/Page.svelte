@@ -12,6 +12,7 @@
 	import AgendaWeek from './AgendaWeek.svelte';
 	import AgendaDay from './AgendaDay.svelte';
 	import TaskProgress from './TaskProgress.svelte';
+	import DailyTaskList from './DailyTaskList.svelte';
 
 	let {
 		display = 'dotted' as Collection['type'],
@@ -49,6 +50,8 @@
 			{settings} />
 	{:else if display === 'tasklist-progress'}
 		<TaskProgress />
+	{:else if display === 'daily-tasklist'}
+		<DailyTaskList {settings} />
 	{:else if display === 'calendar-year'}
 		<CalendarYear
 			months={settings.months.filter((m) => m.year === timeframe.year)}

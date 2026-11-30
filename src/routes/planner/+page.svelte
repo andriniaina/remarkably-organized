@@ -46,6 +46,7 @@
 		{ name: 'Notes - Weekly - Columns', value: 'notes-week-columns' },
 		{ name: 'Notes - Weekly - Rows', value: 'notes-week-rows' },
 		{ name: 'Notes - Daily', value: 'notes-day' },
+		{ name: 'Daily - Tasks, Dots & Timeline', value: 'daily-tasklist' },
 		{ name: 'Habit Checkboxes - Grouped by Week', value: 'habit-year-by-week' },
 		{ name: 'Habit Checkboxes - Grouped by Month', value: 'habit-year-by-month' },
 	];
@@ -543,7 +544,7 @@
 							</select>
 						</fieldset>
 					{/if}
-					{#if settings.dayPage.template === 'notes-day'}
+					{#if ['notes-day', 'daily-tasklist'].includes(settings.dayPage.template)}
 						<fieldset>
 							<label for="dayPageStartHour">Daily Notes Start Hour</label>
 							<select id="dayPageStartHour" bind:value={settings.dayPage.startHour}>
