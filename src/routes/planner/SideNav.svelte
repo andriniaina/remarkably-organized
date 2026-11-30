@@ -306,7 +306,7 @@
 			}
 		}
 		a.highlight {
-			--tab-background: #cccccc;
+			--tab-background: #ed9953;
 			border-top-right-radius: 0;
 			border-bottom-right-radius: 0;
 			background-color: var(--tab-background);
