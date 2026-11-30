@@ -11,15 +11,27 @@
 	/** The UTC day (epoch ms) this page covers. */
 	const dayStart = $derived(timeframe.start?.getTime() ?? NaN);
 
+	/** Whether an event overlaps the day starting at `start` (epoch ms). */
+	function coversDay(event: CalendarEvent, start: number) {
+		const eventStart = event.start * 1000;
+		// Day-long events carry no duration, so treat them as spanning one day.
+		const span = (event.duration ?? 86400) * 1000;
+		return eventStart < start + 86400000 && eventStart + span > start;
+	}
+
+	/** Day-long events on this day, shown in a strip outside the hour grid. */
+	const allDayEvents = $derived.by(() => {
+		if (!Number.isFinite(dayStart)) return [];
+		return events
+			.filter((event) => !event.duration && coversDay(event, dayStart))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	});
+
 	/** Timed events that fall on this day, sorted by start time. */
 	const dayEvents = $derived.by(() => {
 		if (!Number.isFinite(dayStart)) return [];
-		const end = dayStart + 86400000;
 		return events
-			.filter(
-				(event) =>
-					event.duration && event.start * 1000 >= dayStart && event.start * 1000 < end,
-			)
+			.filter((event) => event.duration && coversDay(event, dayStart))
 			.sort((a, b) => a.start - b.start);
 	});
 
@@ -51,6 +63,16 @@
 </script>
 
 <div class="day-events">
+	{#if allDayEvents.length}
+		<div class="all-day">
+			{#each allDayEvents as event (event.id || `${event.start}-${event.name}`)}
+				<div class="chip" title={event.name}>
+					<span class="label">All day:</span>
+					{event.name}
+				</div>
+			{/each}
+		</div>
+	{/if}
 	{#each dayEvents as event (event.id || `${event.start}-${event.name}`)}
 		{@const spot = placement(event)}
 		{#if spot}
@@ -74,6 +96,32 @@
 		right: 0;
 		bottom: 0;
 		pointer-events: none;
+		/* Day-long events float above the grid so the hour layout stays untouched. */
+		.all-day {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			z-index: 2;
+			display: flex;
+			flex-direction: column;
+			gap: 0.1rem;
+			padding: 0 0.1rem;
+			.chip {
+				font-size: 1em;
+				line-height: 1.2;
+				text-align: left;
+				padding: 0.05rem 0.35rem;
+				border-left: 3px solid #1a73e8;
+				color: #1a3a6b;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				.label {
+					font-weight: 600;
+				}
+			}
+		}
 		.event {
 			position: absolute;
 			left: 0;

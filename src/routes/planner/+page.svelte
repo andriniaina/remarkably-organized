@@ -103,7 +103,7 @@
 	$effect(() => {
 		if (googleAuthChecked) return;
 		googleAuthChecked = true;
-		settings.checkGoogleAuth();
+		settings.checkGoogleAuth().then(() => settings.autoImportEvents());
 		const result = page.url.searchParams.get('calendarAuth');
 		if (result === 'ok') toast.success('Google Calendar connected');
 		else if (result === 'error')

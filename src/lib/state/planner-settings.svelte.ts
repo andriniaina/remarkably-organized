@@ -497,6 +497,22 @@ export class PlannerSettings {
 		if (error) console.warn(`Google calendar: ${error}`);
 	}
 
+	/** Whether the one-shot calendar auto-import on page load has already run */
+	private autoImported = false;
+
+	/**
+	 * Imports events for every Google calendar once per page load, so a returning
+	 * visitor sees up-to-date events without clicking import. Requires consent.
+	 */
+	async autoImportEvents() {
+		if (this.autoImported || !this.googleAuthorized) return;
+		this.autoImported = true;
+		const indexes = this.calendars
+			.map((calendar, i) => (calendar.google ? i : -1))
+			.filter((i) => i >= 0);
+		for (const i of indexes) await this.importEvents(i);
+	}
+
 	/** Starts importing the events for the calendar at the given index */
 	async importEvents(calendarIndex: number) {
 		if (!this.calendars[calendarIndex]) return;
