@@ -1,12 +1,21 @@
 <script lang="ts">
+	import type { PlannerSettings } from '$lib';
 	import Grid from './Grid.svelte';
+
+	let { settings = {} as PlannerSettings } = $props();
+
+	const startHour = $derived(Math.min(Math.max(Math.round(settings.dayPage?.startHour ?? 5), 0), 23));
+	const hoursToShow = $derived(
+		Math.min(Math.max(Math.round(settings.dayPage?.hoursToShow ?? 17), 1), 24 - startHour),
+	);
+	const hourHeight = $derived(816 / hoursToShow);
 </script>
 
 <div class="day">
 	<div class="hours">
-		{#each new Array(17) as _, i (i)}
-			{@const hour = i + 5}
-			<div class="hour">
+		{#each new Array(hoursToShow) as _, i (i)}
+			{@const hour = startHour + i}
+			<div class="hour" style:height="{hourHeight}px">
 				<span>
 					{hour % 12 === 0 ? 12 : hour % 12}
 					<small>{hour < 12 ? 'AM' : 'PM'}</small>
@@ -57,7 +66,6 @@
 			display: flex;
 			justify-content: center;
 			align-items: start;
-			height: 48px;
 			span {
 				background-color: white;
 				padding: 0.5rem;

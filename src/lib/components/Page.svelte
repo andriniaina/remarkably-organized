@@ -95,7 +95,7 @@
 			startWeekOnSunday={settings.date.startWeekOnSunday}
 			display="rows" />
 	{:else if display === 'notes-day'}
-		<NotesDay />
+		<NotesDay {settings} />
 	{:else if display === 'habit-year-by-week'}
 		<HabitsYear
 			{timeframe}

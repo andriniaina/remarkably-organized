@@ -543,6 +543,28 @@
 							</select>
 						</fieldset>
 					{/if}
+					{#if settings.dayPage.template === 'notes-day'}
+						<fieldset>
+							<label for="dayPageStartHour">Daily Notes Start Hour</label>
+							<select id="dayPageStartHour" bind:value={settings.dayPage.startHour}>
+								{#each new Array(24) as _, i (i)}
+									<option value={i}>
+										{i % 12 === 0 ? 12 : i % 12}{i < 12 ? 'AM' : 'PM'}
+									</option>
+								{/each}
+							</select>
+						</fieldset>
+						<fieldset>
+							<label for="dayPageHoursToShow">Daily Notes Hours To Show</label>
+							<input
+								type="number"
+								id="dayPageHoursToShow"
+								min="1"
+								max="24"
+								step="1"
+								bind:value={settings.dayPage.hoursToShow} />
+						</fieldset>
+					{/if}
 					<fieldset>
 						<label for="sideNavDisplay">Sidebar Display</label>
 						<select id="sideNavDisplay" bind:value={settings.dayPage.sideNavDisplay}>

@@ -167,7 +167,7 @@ export class PlannerSettings {
 
 	/** Settings for changing the cover page display */
 	readonly coverPage = new (class CoverPageSettings {
-		disable = $state(false);
+		disable = $state(true);
 		name = $state('');
 		email = $state('');
 		title = $state('');
@@ -186,7 +186,7 @@ export class PlannerSettings {
 
 	/** Settings for changing how the quarterly pages should work */
 	readonly quarterPage = new (class QuarterPageSettings {
-		disable = $state(false);
+		disable = $state(true);
 		notePagesTemplate = $state('notes-quarter' as PageTemplate);
 		notePagesAmount = $state(1);
 	})();
@@ -201,7 +201,7 @@ export class PlannerSettings {
 
 	/** Settings for changing how the weekly pages should work */
 	readonly weekPage = new (class WeekPageSettings {
-		disable = $state(false);
+		disable = $state(true);
 		template = $state('agenda-week' as PageTemplate);
 		notePagesTemplate = $state('dotted' as PageTemplate);
 		notePagesAmount = $state(0);
@@ -224,8 +224,12 @@ export class PlannerSettings {
 		template = $state('notes-day' as PageTemplate);
 		notePagesTemplate = $state('dotted' as PageTemplate);
 		notePagesAmount = $state(0);
+		/** The hour (0-23) the day page's time column starts at */
+		startHour = $state(9);
+		/** Number of hours shown in the day page's time column */
+		hoursToShow = $state(12);
 		sideNavDisplay = $state(
-			'days-this-week' as
+			'days-this-month' as
 				| 'days-this-week'
 				| 'days-this-month'
 				| 'days-this-year'
@@ -240,9 +244,9 @@ export class PlannerSettings {
 		{
 			id: 'notes',
 			name: 'Notes',
-			total: 40,
+			total: 20,
 			type: 'dotted',
-			numIndexPages: 2,
+			numIndexPages: 1,
 			numPagesPerItem: 1,
 		},
 		{
@@ -553,6 +557,8 @@ export class PlannerSettings {
 				disable: this.dayPage.disable,
 				notePagesTemplate: this.dayPage.notePagesTemplate,
 				notePagesAmount: this.dayPage.notePagesAmount,
+				startHour: this.dayPage.startHour,
+				hoursToShow: this.dayPage.hoursToShow,
 				sideNavDisplay: this.dayPage.sideNavDisplay,
 				template: this.dayPage.template,
 			},
@@ -682,6 +688,10 @@ export class PlannerSettings {
 			this.dayPage.notePagesTemplate = state.dayPage.notePagesTemplate;
 		if (state?.dayPage?.notePagesAmount !== undefined)
 			this.dayPage.notePagesAmount = state.dayPage.notePagesAmount;
+		if (state?.dayPage?.startHour !== undefined)
+			this.dayPage.startHour = state.dayPage.startHour;
+		if (state?.dayPage?.hoursToShow !== undefined)
+			this.dayPage.hoursToShow = state.dayPage.hoursToShow;
 		if (state?.dayPage?.sideNavDisplay !== undefined)
 			this.dayPage.sideNavDisplay = state.dayPage.sideNavDisplay;
 		if (state?.dayPage?.template !== undefined)
